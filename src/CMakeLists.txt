@@ -80,6 +80,7 @@ link_libraries(
 	SDL3_image SDL3_ttf
 	SDL3
 	jpeg
+	png16
 	webp webpdemux webpmux sharpyuv
 	freetype
 	brotlidec brotlicommon
