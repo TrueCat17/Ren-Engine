@@ -35,7 +35,6 @@ public:
 	static int maxSize;
 
 	static bool init();
-	static bool useFastOpenGL();
 	static void draw();
 
 	static void updateSelectedRect();

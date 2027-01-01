@@ -63,10 +63,6 @@ int Renderer::maxSize = -1;
 static bool fastOpenGL = false;
 static bool checkOpenGlErrors = false;
 
-bool Renderer::useFastOpenGL() {
-	return fastOpenGL;
-}
-
 
 static void checkErrorsImpl(const char *from, const char *glFuncName) {
 	GLuint error = glGetError();
