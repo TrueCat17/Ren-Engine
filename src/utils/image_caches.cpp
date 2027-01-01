@@ -8,10 +8,9 @@
 #include <SDL3/SDL_image.h>
 
 #include "config.h"
-#include "renderer.h"
-
 #include "gui/display_object.h"
 #include "media/image_manipulator.h"
+
 #include "utils/algo.h"
 #include "utils/file_system.h"
 #include "utils/message.h"
@@ -32,7 +31,7 @@ static std::recursive_mutex surfaceMutex;
 static std::map<std::string, std::pair<double, SurfacePtr>> surfaces;
 
 
-bool ImageCaches::surfaceIsOpaque(const SurfacePtr &surface) {
+static bool surfaceIsOpaque(const SurfacePtr &surface) {
 	SDL_Palette *palette = SDL_GetSurfacePalette(surface.get());
 	if (palette) {
 		for (int i = 0; i < palette->ncolors; ++i) {
@@ -42,7 +41,6 @@ bool ImageCaches::surfaceIsOpaque(const SurfacePtr &surface) {
 	}
 	return !SDL_ISPIXELFORMAT_ALPHA(surface->format);
 }
-
 
 SurfacePtr ImageCaches::convertToRGBA32(const SurfacePtr &surface) {
 	if (surface->format == SDL_PIXELFORMAT_RGBA32) return surface;
@@ -120,16 +118,12 @@ TexturePtr ImageCaches::getTexture(SDL_Renderer *renderer, const SurfacePtr &sur
 		return it->second.texture;
 	}
 
-	//software renderer draws palette texture slow, convert it
-	//"fastOpenGL" renderer does not know how to work with palettes, convert it too
+	//other formats lead to too many problems, slowdowns and/or necessary tests
+	//also, SDL can even make an RGBA-Texture from an RGB-Surface
 	SurfacePtr src;
-	if (SDL_GetSurfacePalette(surface.get())) {
-		if (Renderer::driver == "software" || Renderer::useFastOpenGL()) {
-			SDL_PixelFormat format = surfaceIsOpaque(surface) ? SDL_PIXELFORMAT_RGB24 : SDL_PIXELFORMAT_RGBA32;
-			src = SDL_ConvertSurface(surface.get(), format);
-		}
-	}
-	if (!src) {
+	if (surface->format != SDL_PIXELFORMAT_RGBA32) {
+		src = SDL_ConvertSurface(surface.get(), SDL_PIXELFORMAT_RGBA32);
+	}else {
 		src = surface;
 	}
 

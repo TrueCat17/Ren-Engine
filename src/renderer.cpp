@@ -91,12 +91,10 @@ static void checkErrorsImpl(const char *from, const char *glFuncName) {
 
 
 static SDL_Texture *currentTexture = nullptr;
-static bool currentTextureIsOpaque = false;
-static void bindTexture(SDL_Texture *texture, bool opaque) {
+static void bindTexture(SDL_Texture *texture) {
 	if (!texture) return;
 
 	if (currentTexture != texture) {
-		if (!currentTexture) currentTextureIsOpaque = !opaque;
 		currentTexture = texture;
 
 		SDL_FlushRenderer(renderer);
@@ -107,16 +105,8 @@ static void bindTexture(SDL_Texture *texture, bool opaque) {
 		glEnable(GL_TEXTURE_2D);
 		glBindTexture(GL_TEXTURE_2D, GLuint(id));
 		checkErrors("glBindTexture(GL_TEXTURE_2D, id)");
-	}
 
-	if (currentTextureIsOpaque != opaque) {
-		currentTextureIsOpaque = opaque;
-
-		if (opaque) {
-			glBlendFuncSeparate(GL_ONE, GL_ZERO, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-		}else {
-			glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-		}
+		glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
 		checkErrors("glBlendFuncSeparate");
 	}
 
@@ -439,7 +429,7 @@ static void scale() {
 		glColor4f(1, 1, 1, 1);
 		checkErrors("glColor4f");
 
-		bindTexture(toRender.get(), ImageCaches::surfaceIsOpaque(toScaleSurface));
+		bindTexture(toRender.get());
 
 		glBegin(GL_QUADS);
 		//inverse Y, because render to texture in opengl
@@ -579,7 +569,6 @@ void Renderer::draw() {
 
 		size_t start = 0;
 		SDL_Texture *prevTexture = nullptr;
-		bool prevIsOpaque = false;
 		Uint8 prevAlpha = 0;
 		bool prevClip = false;
 		SDL_Rect prevClipRect = { 0, 0, 0, 0 };
@@ -595,11 +584,10 @@ void Renderer::draw() {
 			    prevClip != rs.clip || prevClipRect != rs.clipRect || count == MAX_RENDER_GROUP_SIZE)
 			{
 				setClipRect(prevClip ? &prevClipRect : nullptr);
-				bindTexture(prevTexture, prevIsOpaque);
+				bindTexture(prevTexture);
 				fastRender(curRenderData.data() + start, count);
 
 				prevTexture = texture;
-				prevIsOpaque = ImageCaches::surfaceIsOpaque(rs.surface);
 				prevAlpha = rs.alpha;
 				prevClip = rs.clip;
 				prevClipRect = rs.clipRect;
@@ -610,7 +598,7 @@ void Renderer::draw() {
 		}
 		if (prevTexture) {
 			setClipRect(prevClip ? &prevClipRect : nullptr);
-			bindTexture(prevTexture, prevIsOpaque);
+			bindTexture(prevTexture);
 			fastRender(curRenderData.data() + start, count);
 		}
 		unbindTexture();
